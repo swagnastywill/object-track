@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OBJECT-TRACK</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0a0a;
+    color: #c0c0c0;
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .header {
+    width: 100%;
+    padding: 24px 32px;
+    border-bottom: 1px solid #1a1a1a;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .header h1 {
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 4px;
+    color: #00ffcc;
+    text-transform: uppercase;
+  }
+
+  .header .version {
+    font-size: 10px;
+    color: #444;
+    letter-spacing: 2px;
+  }
+
+  .main {
+    width: 100%;
+    max-width: 960px;
+    padding: 32px;
+    flex: 1;
+  }
+
+  .drop-zone {
+    border: 1px dashed #2a2a2a;
+    border-radius: 4px;
+    padding: 64px 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: #00ffcc;
+    background: rgba(0, 255, 204, 0.02);
+  }
+
+  .drop-zone input { display: none; }
+
+  .drop-zone .label {
+    font-size: 12px;
+    color: #555;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .drop-zone .sublabel {
+    font-size: 10px;
+    color: #333;
+    margin-top: 8px;
+    letter-spacing: 1px;
+  }
+
+  .file-info {
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: #111;
+    border: 1px solid #1a1a1a;
+    border-radius: 4px;
+    font-size: 11px;
+    display: none;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .file-info.visible { display: flex; }
+  .file-info .name { color: #00ffcc; }
+  .file-info .size { color: #555; }
+  .file-info .clear { color: #ff4466; cursor: pointer; font-size: 10px; letter-spacing: 1px; }
+  .file-info .clear:hover { color: #ff6688; }
+
+  .controls {
+    margin-top: 24px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .control-group {
+    padding: 16px;
+    background: #111;
+    border: 1px solid #1a1a1a;
+    border-radius: 4px;
+  }
+
+  .control-group label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    text-transform: uppercase;
+    color: #888;
+  }
+
+  .control-group label:hover { color: #aaa; }
+
+  .control-group input[type="checkbox"] {
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border: 1px solid #333;
+    border-radius: 2px;
+    background: #0a0a0a;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .control-group input[type="checkbox"]:checked {
+    border-color: #00ffcc;
+    background: #00ffcc;
+  }
+
+  .control-group input[type="checkbox"]:checked::after {
+    content: '';
+    position: absolute;
+    top: 1px; left: 4px;
+    width: 4px; height: 8px;
+    border: solid #0a0a0a;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+
+  .slider-group {
+    grid-column: 1 / -1;
+    padding: 16px;
+    background: #111;
+    border: 1px solid #1a1a1a;
+    border-radius: 4px;
+  }
+
+  .slider-group label {
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: #888;
+    text-transform: uppercase;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .slider-group input[type="range"] {
+    width: 100%;
+    margin-top: 8px;
+    appearance: none;
+    height: 2px;
+    background: #2a2a2a;
+    border-radius: 1px;
+    outline: none;
+  }
+
+  .slider-group input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: 12px; height: 12px;
+    background: #00ffcc;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .render-btn {
+    margin-top: 24px;
+    width: 100%;
+    padding: 16px;
+    background: transparent;
+    border: 1px solid #00ffcc;
+    color: #00ffcc;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 4px;
+  }
+
+  .render-btn:hover {
+    background: rgba(0, 255, 204, 0.08);
+  }
+
+  .render-btn:disabled {
+    border-color: #333;
+    color: #333;
+    cursor: not-allowed;
+    background: transparent;
+  }
+
+  .progress-section {
+    margin-top: 24px;
+    display: none;
+  }
+
+  .progress-section.visible { display: block; }
+
+  .progress-bar-track {
+    width: 100%;
+    height: 2px;
+    background: #1a1a1a;
+    border-radius: 1px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: #00ffcc;
+    width: 0%;
+    transition: width 0.3s;
+    animation: pulse-glow 1.5s ease-in-out infinite;
+  }
+
+  @keyframes pulse-glow {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+
+  .progress-label {
+    margin-top: 8px;
+    font-size: 10px;
+    color: #555;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-align: center;
+  }
+
+  .result-section {
+    margin-top: 32px;
+    display: none;
+  }
+
+  .result-section.visible { display: block; }
+
+  .result-section video {
+    width: 100%;
+    border: 1px solid #1a1a1a;
+    border-radius: 4px;
+    background: #000;
+  }
+
+  .result-actions {
+    margin-top: 16px;
+    display: flex;
+    gap: 12px;
+  }
+
+  .result-actions a, .result-actions button {
+    flex: 1;
+    padding: 12px;
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-decoration: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .download-btn {
+    background: #00ffcc;
+    color: #0a0a0a;
+    border: 1px solid #00ffcc;
+    font-weight: 500;
+  }
+
+  .download-btn:hover { background: #00e6b8; border-color: #00e6b8; }
+
+  .reset-btn {
+    background: transparent;
+    color: #555;
+    border: 1px solid #2a2a2a;
+  }
+
+  .reset-btn:hover { border-color: #444; color: #888; }
+
+  .error-msg {
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: rgba(255, 68, 102, 0.05);
+    border: 1px solid #331a1f;
+    border-radius: 4px;
+    color: #ff4466;
+    font-size: 11px;
+    display: none;
+  }
+
+  .error-msg.visible { display: block; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Object-Track</h1>
+  <span class="version">v1.0 // localhost</span>
+</div>
+
+<div class="main">
+  <div class="drop-zone" id="dropZone">
+    <div class="label">Drop video or click to select</div>
+    <div class="sublabel">mp4 / mov / avi / webm -- up to 500mb</div>
+    <input type="file" id="fileInput" accept="video/*">
+  </div>
+
+  <div class="file-info" id="fileInfo">
+    <span class="name" id="fileName"></span>
+    <span class="size" id="fileSize"></span>
+    <span class="clear" id="clearFile">CLEAR</span>
+  </div>
+
+  <div class="controls">
+    <div class="control-group">
+      <label><input type="checkbox" id="optFlow" checked> Optical Flow</label>
+    </div>
+    <div class="control-group">
+      <label><input type="checkbox" id="optEdge" checked> Edge Detection</label>
+    </div>
+    <div class="control-group">
+      <label><input type="checkbox" id="optTrack" checked> Point Tracking</label>
+    </div>
+    <div class="control-group">
+      <label><input type="checkbox" id="optGrid" checked> Motion Grid</label>
+    </div>
+    <div class="control-group">
+      <label><input type="checkbox" id="optContour" checked> Contour Detection</label>
+    </div>
+    <div class="control-group">
+      <label><input type="checkbox" id="optDark" checked> Dark Mode</label>
+    </div>
+    <div class="slider-group">
+      <label>
+        Video Opacity
+        <span id="opacityVal">35%</span>
+      </label>
+      <input type="range" id="optOpacity" min="0" max="100" value="35">
+    </div>
+  </div>
+
+  <button class="render-btn" id="renderBtn" disabled>Render</button>
+
+  <div class="progress-section" id="progressSection">
+    <div class="progress-bar-track">
+      <div class="progress-bar-fill" id="progressFill"></div>
+    </div>
+    <div class="progress-label" id="progressLabel">Processing...</div>
+  </div>
+
+  <div class="error-msg" id="errorMsg"></div>
+
+  <div class="result-section" id="resultSection">
+    <video id="resultVideo" controls></video>
+    <div class="result-actions">
+      <a class="download-btn" id="downloadBtn" href="#">Download</a>
+      <button class="reset-btn" id="resetBtn">New Video</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const fileInfo = document.getElementById('fileInfo');
+const fileName = document.getElementById('fileName');
+const fileSize = document.getElementById('fileSize');
+const clearFile = document.getElementById('clearFile');
+const renderBtn = document.getElementById('renderBtn');
+const progressSection = document.getElementById('progressSection');
+const progressFill = document.getElementById('progressFill');
+const progressLabel = document.getElementById('progressLabel');
+const resultSection = document.getElementById('resultSection');
+const resultVideo = document.getElementById('resultVideo');
+const downloadBtn = document.getElementById('downloadBtn');
+const resetBtn = document.getElementById('resetBtn');
+const errorMsg = document.getElementById('errorMsg');
+const opacitySlider = document.getElementById('optOpacity');
+const opacityVal = document.getElementById('opacityVal');
+
+let selectedFile = null;
+
+opacitySlider.addEventListener('input', () => {
+  opacityVal.textContent = opacitySlider.value + '%';
+});
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  if (e.dataTransfer.files.length) selectFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files.length) selectFile(fileInput.files[0]); });
+
+clearFile.addEventListener('click', () => {
+  selectedFile = null;
+  fileInfo.classList.remove('visible');
+  renderBtn.disabled = true;
+  fileInput.value = '';
+});
+
+function selectFile(file) {
+  selectedFile = file;
+  fileName.textContent = file.name;
+  fileSize.textContent = formatSize(file.size);
+  fileInfo.classList.add('visible');
+  renderBtn.disabled = false;
+  errorMsg.classList.remove('visible');
+  resultSection.classList.remove('visible');
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+renderBtn.addEventListener('click', async () => {
+  if (!selectedFile) return;
+
+  renderBtn.disabled = true;
+  progressSection.classList.add('visible');
+  errorMsg.classList.remove('visible');
+  resultSection.classList.remove('visible');
+
+  let fakeProgress = 0;
+  const progressTimer = setInterval(() => {
+    fakeProgress = Math.min(fakeProgress + Math.random() * 3, 90);
+    progressFill.style.width = fakeProgress + '%';
+  }, 500);
+
+  progressLabel.textContent = 'Processing frames...';
+
+  const formData = new FormData();
+  formData.append('video', selectedFile);
+  formData.append('optical_flow', document.getElementById('optFlow').checked);
+  formData.append('edge_detection', document.getElementById('optEdge').checked);
+  formData.append('point_tracking', document.getElementById('optTrack').checked);
+  formData.append('motion_grid', document.getElementById('optGrid').checked);
+  formData.append('contour_detection', document.getElementById('optContour').checked);
+  formData.append('dark_mode', document.getElementById('optDark').checked);
+  formData.append('overlay_opacity', opacitySlider.value / 100);
+
+  try {
+    const res = await fetch('/upload', { method: 'POST', body: formData });
+    clearInterval(progressTimer);
+
+    if (!res.ok) {
+      const data = await res.json();
+      throw new Error(data.error || 'Processing failed');
+    }
+
+    const data = await res.json();
+    progressFill.style.width = '100%';
+    progressLabel.textContent = 'Complete';
+
+    setTimeout(() => {
+      progressSection.classList.remove('visible');
+      resultSection.classList.add('visible');
+      resultVideo.src = '/output/' + data.filename;
+      downloadBtn.href = '/download/' + data.filename;
+    }, 500);
+
+  } catch (err) {
+    clearInterval(progressTimer);
+    progressSection.classList.remove('visible');
+    errorMsg.textContent = err.message;
+    errorMsg.classList.add('visible');
+    renderBtn.disabled = false;
+  }
+});
+
+resetBtn.addEventListener('click', () => {
+  selectedFile = null;
+  fileInput.value = '';
+  fileInfo.classList.remove('visible');
+  resultSection.classList.remove('visible');
+  renderBtn.disabled = true;
+  progressFill.style.width = '0%';
+});
+</script>
+</body>
+</html>
